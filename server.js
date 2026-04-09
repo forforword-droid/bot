@@ -6,7 +6,7 @@ const path = require('path');
 // =====================================
 const BOT_TOKEN = "7923250275:AAGBsEJakPV0aq2dOIpzczf3-0YH1SsaZCs";
 const ADMIN_ID  = "7957774091";
-const WEB_APP_URL = process.env.WEB_APP_URL || "bot-production-d9923.up.railway.app";
+const WEB_APP_URL = process.env.WEB_APP_URL || "https://bot-production-18ee.up.railway.app";
 const PORT = process.env.PORT || 3000;
 
 // =====================================
