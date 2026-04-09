@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Taroq | Premium soch taroq</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #09090B;
+      --bg-warm: #0C0A09;
+      --bg-surface: #18181B;
+      --glass: rgba(24, 24, 27, 0.65);
+      --glass-border: rgba(168, 162, 158, 0.1);
+      --accent: #F59E0B;
+      --accent-deep: #D97706;
+      --accent-glow: rgba(245, 158, 11, 0.15);
+      --text-primary: #FAFAF9;
+      --text-secondary: #D6D3D1;
+      --text-muted: #78716C;
+      --border-subtle: rgba(120, 113, 108, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -30%;
+      left: -20%;
+      width: 70vw;
+      height: 70vw;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -20%;
+      right: -20%;
+      width: 60vw;
+      height: 60vw;
+      background: radial-gradient(circle, rgba(217, 119, 6, 0.04) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      opacity: 0.025;
+      pointer-events: none;
+      z-index: 1;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 200px 200px;
+    }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.3); border-radius: 10px; }
+
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(40px) saturate(1.3);
+      -webkit-backdrop-filter: blur(40px) saturate(1.3);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 4px 24px rgba(0, 0, 0, 0.4),
+        0 1px 2px rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    input, textarea {
+      background: rgba(9, 9, 11, 0.6);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: 1rem;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow), inset 0 1px 4px rgba(0,0,0,0.2);
+      background: rgba(9, 9, 11, 0.8);
+    }
+    input::placeholder, textarea::placeholder {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 50%, #B45309 100%);
+      color: #0C0A09;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.25), 0 1px 3px rgba(0,0,0,0.3);
+    }
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 50%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .btn-primary:hover:not(:disabled)::before { opacity: 1; }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(245, 158, 11, 0.35), 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0px) scale(0.98);
+    }
+    .btn-primary:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      background: #3F3F46;
+      color: #71717A;
+      box-shadow: none;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-secondary);
+      border-color: rgba(168, 162, 158, 0.25);
+    }
+
+    .price-box {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(217, 119, 6, 0.04) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+    .price-box::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -30%;
+      width: 120px;
+      height: 120px;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.08), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hide-scroll::-webkit-scrollbar { display: none; }
+    .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .carousel-wrapper {
+      position: relative;
+      overflow: hidden;
+    }
+    .carousel-wrapper::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: linear-gradient(to top, var(--bg-surface), transparent);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .carousel-img {
+      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .badge-premium {
+      background: rgba(9, 9, 11, 0.5);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      color: var(--accent);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .video-link {
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      color: var(--accent);
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .video-link::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.06), transparent);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .video-link:hover::before { opacity: 1; }
+    .video-link:hover {
+      border-color: rgba(245, 158, 11, 0.4);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.08);
+    }
+
+    .modal-hidden { display: none !important; }
+    .modal-flex { display: flex !important; animation: fadeIn 0.3s ease-out forwards; }
+    .modal-content-show { animation: slideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .fade-up {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .fade-up-d1 { animation-delay: 0.1s; }
+    .fade-up-d2 { animation-delay: 0.2s; }
+    .fade-up-d3 { animation-delay: 0.3s; }
+    .fade-up-d4 { animation-delay: 0.4s; }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes priceGlow {
+      0%, 100% { text-shadow: 0 0 20px rgba(245, 158, 11, 0.2); }
+      50% { text-shadow: 0 0 30px rgba(245, 158, 11, 0.35); }
+    }
+    .price-glow {
+      animation: priceGlow 3s ease-in-out infinite;
+    }
+
+    .separator {
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--border-subtle), transparent);
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+    .dot-pulse {
+      animation: dotPulse 2s ease-in-out infinite;
+    }
+
+    .accordion-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .accordion-btn:hover {
+      background: rgba(245, 158, 11, 0.05);
+      border-color: rgba(245, 158, 11, 0.15);
+    }
+    .accordion-btn[aria-expanded="true"] {
+      background: rgba(245, 158, 11, 0.05);
+      border-color: rgba(245, 158, 11, 0.15);
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+    .accordion-body-inner {
+      border: 1px solid rgba(245, 158, 11, 0.1);
+      border-top: none;
+      border-bottom-left-radius: 1rem;
+      border-bottom-right-radius: 1rem;
+      background: rgba(9, 9, 11, 0.3);
+    }
+    .accordion-chevron.open {
+      transform: rotate(90deg);
+    }
+    .usage-num {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      border-radius: 50%;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      color: #F59E0B;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="noise-overlay"></div>
+
+  <div class="relative z-10 max-w-md mx-auto px-4 py-6 md:py-10">
+    <div class="glass-card rounded-[2rem] overflow-hidden fade-up">
+
+      <div class="carousel-wrapper">
+        <div id="carousel-track" class="flex overflow-x-auto snap-x snap-mandatory scroll-smooth hide-scroll">
+          <div class="w-full flex-shrink-0 snap-center relative">
+            <img src="https://lh3.googleusercontent.com/d/1auZfrfXGf46ZF3x_InNQb2cvKTl3x1x3"
+                 referrerpolicy="no-referrer"
+                 class="w-full object-cover carousel-img" alt="Taroq rasm 1" style="aspect-ratio: 600/500;">
+          </div>
+          <div class="w-full flex-shrink-0 snap-center relative">
+            <img src="https://lh3.googleusercontent.com/d/1O5PDUpXQRJpzA9jO2VoXRQ2182p70dJC"
+                 referrerpolicy="no-referrer"
+                 class="w-full object-cover carousel-img" alt="Taroq rasm 2" style="aspect-ratio: 600/500;">
+          </div>
+          <div class="w-full flex-shrink-0 snap-center relative">
+            <img src="https://lh3.googleusercontent.com/d/1yI57DTTsgOgp90w0tnTr0TRjR_neHvhr"
+                 referrerpolicy="no-referrer"
+                 class="w-full object-cover carousel-img" alt="Taroq rasm 3" style="aspect-ratio: 600/500;">
+          </div>
+        </div>
+
+        <div class="absolute top-4 right-4 badge-premium px-3 py-1.5 rounded-full z-10">
+          ★ Premium
+        </div>
+
+        <div class="absolute bottom-5 left-0 right-0 flex justify-center gap-1.5 z-10" id="carousel-dots">
+          <button class="w-6 h-1.5 rounded-full bg-[#F59E0B] transition-all duration-300" onclick="scrollToSlide(0)"></button>
+          <button class="w-1.5 h-1.5 rounded-full bg-white/30 transition-all duration-300" onclick="scrollToSlide(1)"></button>
+          <button class="w-1.5 h-1.5 rounded-full bg-white/30 transition-all duration-300" onclick="scrollToSlide(2)"></button>
+        </div>
+
+        <button onclick="scrollSlide(-1)" class="absolute left-3 top-1/2 -translate-y-1/2 bg-black/40 backdrop-blur-md text-white/80 w-8 h-8 rounded-full flex items-center justify-center opacity-0 hover:opacity-100 transition-all z-10 text-sm border border-white/10">‹</button>
+        <button onclick="scrollSlide(1)" class="absolute right-3 top-1/2 -translate-y-1/2 bg-black/40 backdrop-blur-md text-white/80 w-8 h-8 rounded-full flex items-center justify-center opacity-0 hover:opacity-100 transition-all z-10 text-sm border border-white/10">›</button>
+
+        <script>
+          const track = document.getElementById('carousel-track');
+          const dots = document.getElementById('carousel-dots').children;
+          function updateDots() {
+            const index = Math.round(track.scrollLeft / track.offsetWidth);
+            for (let i = 0; i < dots.length; i++) {
+              dots[i].className = i === index
+                ? 'w-6 h-1.5 rounded-full bg-[#F59E0B] transition-all duration-300'
+                : 'w-1.5 h-1.5 rounded-full bg-white/30 transition-all duration-300';
+            }
+          }
+          function scrollToSlide(i) { track.scrollTo({ left: i * track.offsetWidth, behavior: 'smooth' }); }
+          function scrollSlide(d) { track.scrollBy({ left: d * track.offsetWidth, behavior: 'smooth' }); }
+          track.addEventListener('scroll', updateDots);
+        </script>
+      </div>
+
+      <div class="p-6 pt-5 space-y-5">
+        <div class="fade-up fade-up-d1">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-1 h-6 rounded-full bg-[#F59E0B]"></div>
+            <span class="text-xs font-semibold text-[#78716C] tracking-widest uppercase">Soch parvarishi</span>
+          </div>
+          <h1 class="text-[28px] font-extrabold tracking-tight text-[#FAFAF9] leading-tight">
+            Ikki tomonlama<br>taroq
+          </h1>
+          <p class="text-[#A8A29E] text-[15px] mt-3 leading-relaxed">
+            Sochni tez va oson ajratish uchun qulay styling taroq.
+            Uyda ham, salonda ham mukammal turmak yaratish uchun ideal.
+          </p>
+
+          <!-- Collapsible: Ishlatish tartibi -->
+          <div class="accordion-wrapper mt-4" id="usage-accordion">
+            <button
+              onclick="toggleAccordion()"
+              class="accordion-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl"
+              aria-expanded="false"
+              aria-controls="usage-body"
+            >
+              <span class="flex items-center gap-2.5 text-[14px] font-semibold text-[#D6D3D1]">
+                <span class="text-base">📋</span>
+                Ishlatish tartibi
+              </span>
+              <span class="accordion-chevron text-[#F59E0B] text-lg leading-none transition-transform duration-300">›</span>
+            </button>
+
+            <div id="usage-body" class="accordion-body overflow-hidden" style="max-height:0; opacity:0; transition: max-height 0.4s cubic-bezier(0.16,1,0.3,1), opacity 0.35s ease;">
+              <div class="px-4 pb-4 pt-1 space-y-3">
+
+                <div class="flex gap-3 items-start">
+                  <span class="usage-num">1</span>
+                  <p class="text-[#A8A29E] text-[13px] leading-relaxed mt-0.5">
+                    Sochingizni yuving va sochiqda quritib oling (butunlay qurimasin).
+                  </p>
+                </div>
+
+                <div class="flex gap-3 items-start">
+                  <span class="usage-num">2</span>
+                  <div class="text-[13px] leading-relaxed mt-0.5">
+                    <p class="text-[#F59E0B] font-semibold mb-0.5">✨ Soch screami bilan ishlatish tavsiya qilinadi</p>
+                    <p class="text-[#A8A29E]">
+                      Soch bo'ylab bir oz soch screami (hair serum) yoki soch kremi surtib oling —
+                      bu taroqning silliq o'tishini ta'minlaydi va sochni chalkashib ketishdan saqlaydi.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex gap-3 items-start">
+                  <span class="usage-num">3</span>
+                  <p class="text-[#A8A29E] text-[13px] leading-relaxed mt-0.5">
+                    Taroqni uchlari tomonidan boshlang va asta-sekin yuqoriga qarab tarang.
+                  </p>
+                </div>
+
+                <div class="flex gap-3 items-start">
+                  <span class="usage-num">4</span>
+                  <p class="text-[#A8A29E] text-[13px] leading-relaxed mt-0.5">
+                    Ikki tomonlama tishlaridan foydalaning: ingichka tomon mayda ajratish, yo'g'on tomon umumiy taroqlash uchun.
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-2 px-3 py-2.5 rounded-xl mt-1" style="background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.1);">
+                  <span class="text-base">💡</span>
+                  <p class="text-[11px] text-[#78716C] leading-snug">
+                    Screma yoki serum ishlatilsa turmak uzoqroq saqlanadi va soch parlaydi.
+                  </p>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="separator"></div>
+
+        <div class="price-box rounded-2xl p-5 fade-up fade-up-d2">
+          <div class="flex justify-between items-end flex-wrap gap-3 relative z-10">
+            <div>
+              <p class="text-[11px] text-[#78716C] font-semibold tracking-wider uppercase mb-2">Maxsus narx</p>
+              <div class="flex items-baseline gap-1.5">
+                <span id="price" class="text-[34px] font-black text-[#F59E0B] tracking-tight price-glow leading-none"></span>
+                <span class="text-[#78716C] text-base font-medium">so'm</span>
+              </div>
+            </div>
+            <div id="stock" class="text-right text-sm font-medium"></div>
+          </div>
+        </div>
+
+        <a id="video-btn" href="#" target="_blank" rel="noopener noreferrer"
+           class="video-link flex items-center justify-center gap-2.5 text-sm font-semibold rounded-xl py-3.5 px-4 relative z-10"
+           style="display: none;">
+          <span class="relative flex h-5 w-5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F59E0B]/20 opacity-75"></span>
+            <svg class="relative h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+          Qanday ishlatishni ko'rish
+        </a>
+
+        <button id="buy-button" class="btn-primary w-full py-4 rounded-2xl text-[17px] flex items-center justify-center gap-2.5 fade-up fade-up-d3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+          Buyurtma berish
+        </button>
+
+        <p class="text-center text-[11px] text-[#57534E] pt-1 flex items-center justify-center gap-1.5 font-medium fade-up fade-up-d4">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-[#F59E0B]/60" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+          </svg>
+          Minimal buyurtma — 2 dona · Telegram orqali yetkazamiz
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal" class="modal-hidden fixed inset-0 bg-[#09090B]/85 backdrop-blur-md items-end justify-center z-50">
+    <div id="modal-content" class="glass-card w-full max-w-md rounded-t-[2rem] max-h-[92vh] flex flex-col relative border-t border-[rgba(245,158,11,0.1)]"
+         style="box-shadow: 0 -20px 60px rgba(0,0,0,0.6), 0 -1px 0 rgba(245,158,11,0.08);">
+
+      <div class="w-full flex justify-center pt-3 pb-1 absolute top-0 left-0 z-10">
+        <div class="w-10 h-1 bg-[#3F3F46] rounded-full"></div>
+      </div>
+
+      <div class="p-6 pt-10 space-y-4 overflow-y-auto">
+        <div class="flex justify-between items-start pb-1">
+          <div>
+            <h2 class="text-xl font-extrabold text-[#FAFAF9] tracking-tight">Rasmiylashtirish</h2>
+            <p class="text-sm text-[#78716C] mt-0.5">Ma'lumotlaringizni kiriting</p>
+          </div>
+          <button id="closeModalBtn" class="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-[#78716C] hover:bg-white/10 hover:text-white transition-all text-sm">
+            ✕
+          </button>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-[13px] font-semibold text-[#D6D3D1] ml-1">Nechta kerak? <span class="text-[#F59E0B]">*</span> <span class="text-[#57534E] font-normal text-[11px]">(min. 2)</span></label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-lg opacity-60">📦</span>
+            <input id="qty" type="number" min="2" value="2" class="w-full pl-12 pr-5 py-3.5 rounded-2xl text-base font-semibold">
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-[13px] font-semibold text-[#D6D3D1] ml-1">Telefon raqam <span class="text-[#F59E0B]">*</span></label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-lg opacity-60">📞</span>
+            <input id="phone" type="tel" placeholder="+998 XX XXX XX XX" class="w-full pl-12 pr-5 py-3.5 rounded-2xl text-base font-semibold">
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-[13px] font-semibold text-[#78716C] ml-1">Ism familiya <span class="text-[#57534E] font-normal text-[11px]">(ixtiyoriy)</span></label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-lg opacity-40">👤</span>
+            <input id="name" type="text" placeholder="Ismingiz" class="w-full pl-12 pr-5 py-3.5 rounded-2xl text-base">
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-[13px] font-semibold text-[#78716C] ml-1">Manzil <span class="text-[#57534E] font-normal text-[11px]">(ixtiyoriy)</span></label>
+          <div class="relative">
+            <span class="absolute top-3.5 left-0 pl-4 text-lg opacity-40">📍</span>
+            <textarea id="address" rows="2" placeholder="Shahar, ko'cha, uy..." class="w-full pl-12 pr-5 py-3.5 rounded-2xl text-base resize-none"></textarea>
+          </div>
+        </div>
+
+        <div class="separator"></div>
+
+        <div class="price-box p-4 rounded-2xl flex justify-between items-center">
+          <span class="text-[#78716C] text-sm font-medium">Jami summa:</span>
+          <span class="text-xl font-black text-[#F59E0B] price-glow" id="modal-total-price">0 so'm</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-2 pb-4">
+          <button id="cancelBtn" class="btn-ghost py-3.5 rounded-2xl text-[15px]">Bekor qilish</button>
+          <button id="confirmBtn" class="btn-primary py-3.5 rounded-2xl text-[15px]">Tasdiqlash</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://jhyihdwixnnvesbgesjc.supabase.co"
+    const SUPABASE_KEY = "sb_publishable_wKLwFZ3IOlS52mGxwxeOZQ_m2h4nSCJ"
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+
+    let settings = {
+      stock: 10,
+      price: 75000,
+      is_active: true,
+      video_url: null
+    }
+
+    const priceSpan = document.getElementById('price')
+    const stockDiv = document.getElementById('stock')
+    const videoBtn = document.getElementById('video-btn')
+    const buyButton = document.getElementById('buy-button')
+    const modal = document.getElementById('modal')
+    const modalContent = document.getElementById('modal-content')
+    const modalTotalPrice = document.getElementById('modal-total-price')
+    const qtyInput = document.getElementById('qty')
+    const phoneInput = document.getElementById('phone')
+    const nameInput = document.getElementById('name')
+    const addressInput = document.getElementById('address')
+    const closeModalBtn = document.getElementById('closeModalBtn')
+    const cancelBtn = document.getElementById('cancelBtn')
+    const confirmBtn = document.getElementById('confirmBtn')
+
+    function formatNumber(num) {
+      return num.toLocaleString('uz-UZ')
+    }
+
+    function updateModalTotal() {
+      const qty = parseInt(qtyInput.value) || 0;
+      const total = qty * settings.price;
+      modalTotalPrice.innerText = formatNumber(total) + " so'm";
+    }
+
+    qtyInput.addEventListener('input', updateModalTotal);
+
+    function updateUI() {
+      if (priceSpan) priceSpan.innerText = formatNumber(settings.price)
+
+      if (!settings.is_active) {
+        stockDiv.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold" style="background:rgba(239,68,68,0.08);color:#F87171;border:1px solid rgba(239,68,68,0.15);"><span class="w-1.5 h-1.5 rounded-full bg-[#F87171]"></span>To'xtatilgan</span>`
+        if (buyButton) buyButton.disabled = true
+      } else if (settings.stock < 2) {
+        stockDiv.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold" style="background:rgba(251,191,36,0.08);color:#FBBF24;border:1px solid rgba(251,191,36,0.15);"><span class="w-1.5 h-1.5 rounded-full bg-[#FBBF24]"></span>Yetarli emas</span>`
+        if (buyButton) buyButton.disabled = true
+      } else {
+        stockDiv.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold" style="background:rgba(245,158,11,0.08);color:#F59E0B;border:1px solid rgba(245,158,11,0.15);"><span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B] dot-pulse"></span>${settings.stock} dona mavjud</span>`
+        if (buyButton) buyButton.disabled = false
+      }
+
+      if (settings.video_url && settings.video_url.trim() !== "") {
+        videoBtn.href = settings.video_url
+        videoBtn.style.display = "flex"
+      } else {
+        videoBtn.style.display = "none"
+      }
+    }
+
+    async function loadData() {
+      try {
+        const { data, error } = await supabaseClient
+          .from('bot_settings')
+          .select('*')
+          .eq('id', 1)
+          .single()
+        if (!error && data) {
+          settings = {
+            stock: (data.stock !== undefined && data.stock !== null) ? data.stock : 10,
+            price: data.price ?? 75000,
+            is_active: data.is_active ?? true,
+            video_url: data.video_url ?? null
+          }
+        }
+      } catch (err) {
+        console.error("Yuklash xatosi:", err)
+      } finally {
+        updateUI()
+      }
+    }
+
+    function openModal() {
+      if (!settings.is_active) { alert("Hozirgi vaqtda savdo to'xtatilgan."); return; }
+      if (settings.stock < 2) { alert("Kechirasiz, buyurtma uchun kamida 2 dona mahsulot kerak. Hozirda omborda yetarli mahsulot yo'q."); return; }
+      qtyInput.value = 2;
+      phoneInput.value = "";
+      nameInput.value = "";
+      addressInput.value = "";
+      updateModalTotal();
+      modal.classList.remove('modal-hidden');
+      modal.classList.add('modal-flex');
+      modalContent.classList.add('modal-content-show');
+    }
+
+    function closeModal() {
+      modal.classList.add('modal-hidden');
+      modal.classList.remove('modal-flex');
+      modalContent.classList.remove('modal-content-show');
+    }
+
+    async function submitOrder() {
+      const qty = parseInt(qtyInput.value);
+      const phone = phoneInput.value.trim();
+      const name = nameInput.value.trim() || "Ism kiritilmagan";
+      const address = addressInput.value.trim() || "Manzil kiritilmagan";
+
+      if (isNaN(qty) || qty < 2) { alert("❌ Minimal buyurtma — 2 dona."); return; }
+      if (qty > settings.stock) { alert(`❌ Omborda faqat ${settings.stock} dona bor.`); return; }
+      if (!phone || phone.length < 9) { alert("❌ Telefon raqamni to'liq kiriting."); return; }
+
+      const totalAmount = qty * settings.price;
+      const originalBtnText = confirmBtn.innerHTML;
+      confirmBtn.disabled = true;
+      confirmBtn.innerHTML = `<span class="animate-pulse">⏳ Yuborilmoqda...</span>`;
+
+      // Telegram User ID ni aniqlash
+      let tgUserId = 0;
+      try {
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) {
+          tgUserId = window.Telegram.WebApp.initDataUnsafe.user.id;
+        }
+      } catch(e) {}
+
+      // Agar Telegram ichida emas — ogohlantirish
+      if (tgUserId === 0) {
+        alert("⚠️ Iltimos, bu sahifani faqat Telegram bot orqali oching!\n\nBrowser'da ochishda xabar yuborib bo'lmaydi.");
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = originalBtnText;
+        return;
+      }
+
+      const BOT_TOKEN = "7923250275:AAGBsEJakPV0aq2dOIpzczf3-0YH1SsaZCs";
+      const ADMIN_ID = "7957774091";
+
+      try {
+        // 1. Supabase'ga saqlash
+        const { error: insertError } = await supabaseClient
+          .from('orders')
+          .insert([{
+            telegram_user_id: tgUserId,
+            customer_name: name,
+            phone: phone,
+            address: address,
+            quantity: qty,
+            total_amount: totalAmount,
+            created_at: new Date().toISOString()
+          }]);
+        if (insertError) throw insertError;
+
+        // 2. Omborni yangilash
+        const newStock = settings.stock - qty;
+        await supabaseClient
+          .from('bot_settings')
+          .update({ stock: newStock })
+          .eq('id', 1);
+
+        // 3. Mijoz statistikasi
+        const { data: allOrders } = await supabaseClient
+          .from('orders')
+          .select('quantity, total_amount')
+          .eq('telegram_user_id', tgUserId);
+
+        const orderList = allOrders || [];
+        const totalOrders = orderList.length;
+        const totalItems = orderList.reduce((s, o) => s + (o.quantity || 0), 0);
+        const totalSpent = orderList.reduce((s, o) => s + (o.total_amount || 0), 0);
+
+        // 4. ADMINGA yuborish
+        const adminMsg =
+          "🚀 <b>YANGI BUYURTMA!</b>\n\n" +
+          "👤 <b>Mijoz:</b> " + name + "\n" +
+          "📞 <b>Tel:</b> " + phone + "\n" +
+          "📦 <b>Soni:</b> " + qty + " dona\n" +
+          "📍 <b>Manzil:</b> " + address + "\n" +
+          "💰 <b>Summa:</b> " + totalAmount.toLocaleString('uz-UZ') + " so'm\n" +
+          "🆔 <b>User ID:</b> <code>" + tgUserId + "</code>\n\n" +
+          "📊 <b>Mijoz statistikasi:</b>\n" +
+          "   • Jami buyurtmalar: " + totalOrders + " ta\n" +
+          "   • Jami mahsulot: " + totalItems + " dona\n" +
+          "   • Umumiy xarid: " + totalSpent.toLocaleString('uz-UZ') + " so'm";
+
+        const adminRes = await fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: ADMIN_ID,
+            text: adminMsg,
+            parse_mode: "HTML"
+          })
+        });
+        const adminData = await adminRes.json();
+        if (!adminData.ok) {
+          console.error("Admin xabar xatosi:", adminData);
+        }
+
+        // 5. MIJOZGA yuborish
+        const customerMsg =
+          "📦 <b>Buyurtmangiz qabul qilindi!</b>\n\n" +
+          "👤 <b>Sizning buyurtmalaringiz:</b>\n" +
+          "   • Jami buyurtmalar: <b>" + totalOrders + "</b> ta\n" +
+          "   • Jami mahsulot: <b>" + totalItems + "</b> dona\n" +
+          "   • Umumiy summa: <b>" + totalSpent.toLocaleString('uz-UZ') + "</b> so'm\n\n" +
+          "📞 Biz sizga tez orada bog'lanamiz.\n\n" +
+          "🚚 <b>Yetkazib berish haqida:</b>\n" +
+          "Yetkazib berish <b>BTC</b> yoki <b>Yandex</b> orqali amalga oshiriladi.\n" +
+          "Yo'l haqini to'lash sizga to'g'ri keladi.\n\n" +
+          "✅ Buyurtmangiz ko'rib chiqilmoqda, kuting!";
+
+        const customerRes = await fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: tgUserId,
+            text: customerMsg,
+            parse_mode: "HTML"
+          })
+        });
+        const customerData = await customerRes.json();
+
+        // 6. Natijani ko'rsatish
+        settings.stock = newStock;
+        updateUI();
+        closeModal();
+
+        if (customerData.ok) {
+          alert("🎉 Buyurtmangiz qabul qilindi!\nBot orqali batafsil xabar yuborildi.");
+        } else {
+          console.error("Mijoz xabar xatosi:", customerData);
+          alert("⚠️ Buyurtma saqlandi, lekin xabar yuborishda xatolik yuz berdi.\n\nSiz bilan tez orada bog'lanamiz.\n\nXato: " + (customerData.description || "Noma'lum"));
+        }
+
+      } catch (err) {
+        console.error("Xatolik:", err);
+        alert("Xatolik yuz berdi. Iltimos qaytadan urinib ko'ring.");
+      } finally {
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = originalBtnText;
+      }
+    }
+
+    buyButton.addEventListener('click', openModal);
+    closeModalBtn.addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+    confirmBtn.addEventListener('click', submitOrder);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+    function toggleAccordion() {
+      const body = document.getElementById('usage-body');
+      const btn  = document.querySelector('.accordion-btn');
+      const chevron = document.querySelector('.accordion-chevron');
+      const isOpen = btn.getAttribute('aria-expanded') === 'true';
+
+      if (isOpen) {
+        body.style.maxHeight = '0';
+        body.style.opacity = '0';
+        btn.setAttribute('aria-expanded', 'false');
+        chevron.classList.remove('open');
+      } else {
+        body.style.maxHeight = body.scrollHeight + 200 + 'px';
+        body.style.opacity = '1';
+        btn.setAttribute('aria-expanded', 'true');
+        chevron.classList.add('open');
+      }
+    }
+
+    window.onload = () => {
+      if (window.Telegram?.WebApp) {
+        window.Telegram.WebApp.expand();
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.setHeaderColor("bg_color");
+        window.Telegram.WebApp.setBackgroundColor("#09090B");
+      }
+      loadData();
+    };
+  </script>
+</body>
+</html>
